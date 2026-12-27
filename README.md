@@ -6,6 +6,8 @@ Hi! welcome to this project, i'm not a programmer so you must understand that th
 
 This project needs xfce-winxp-tc from DoxaSec777 and rozniak that you can find in github and in the next link (https://github.com/rozniak/xfce-winxp-tc)
 
+I used Debian, but if you wanted i understand that you can compile from the binare
+
 ***Here start all that codex wrote***
 
 This project brings together a WinTC taskbar mini player, a Nuclear plugin, and a local projectM engine. You can install either add-on on its own or use both together.
