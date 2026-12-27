@@ -8,6 +8,8 @@ Este proyecto requiere xfce-winxp-tc, de DoxaSec777 y rozniak, que puedes encont
 
 Tambien comento que yo soy critico del uso de la IA y que hay que darle credito a los programadores detras de todo esto, Pero me ganaron las ganas de tener mi minireproductor de vuelta jajaj =P 
 
+Yo use debian y tengo entendido que si lo quieres para otras distros, lo puedes compilar con el binario...
+
 ***Aca empieza lo que codex escribio***
 
 Este proyecto reúne el minirreproductor WinTC, el plugin de Nuclear y el motor de projectM. Puedes instalar los complementos juntos o por separado.
