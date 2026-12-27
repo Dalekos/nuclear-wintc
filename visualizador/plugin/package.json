@@ -1,0 +1,12 @@
+{
+  "name": "nuclear-projectm",
+  "version": "0.1.0",
+  "main": "index.js",
+  "author": "DalekosG",
+  "description": "Visualizador projectM para Nuclear",
+  "license": "MIT",
+  "nuclear": {
+    "displayName": "Visualizador projectM",
+    "category": "ui"
+  }
+}

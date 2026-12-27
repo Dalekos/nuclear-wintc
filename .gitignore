@@ -1,0 +1,4 @@
+__pycache__/
+*.pyc
+/visualizador/motor/projectm-renderer
+/minireproductor/libwintc-nuclear.so

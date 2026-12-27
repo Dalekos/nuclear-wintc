@@ -1,0 +1,110 @@
+#!/bin/sh
+set -eu
+
+base=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+module="$base/libwintc-nuclear.so"
+unit=wintc-nuclear-toolbar.service
+marker="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/wintc-nuclear-toolbar/experimental"
+display_key=$(printf '%s' "${DISPLAY:-unknown}" | tr -c '[:alnum:].-' '_')
+tasklist_state="${XDG_RUNTIME_DIR:-/run/user/$(id -u)}/wintc-nuclear-tasklist.$display_key"
+
+running() {
+    pgrep -u "$(id -u)" -x wintc-taskband >/dev/null
+}
+
+restore_task_button() {
+    if [ ! -r "$tasklist_state" ]; then
+        return
+    fi
+    windows=$(wmctrl -lpGx) || return
+    if read -r xid pid < "$tasklist_state" &&
+        printf '%s\n' "$windows" | awk -v xid="$xid" -v pid="$pid" '
+            $1 == xid && $3 == pid && tolower($8) == "nuclear-music-player.nuclear-music-player" { found = 1 }
+            END { exit !found }'
+    then
+        wmctrl -ir "$xid" -b remove,skip_taskbar || return
+    fi
+    rm -f -- "$tasklist_state"
+}
+
+start_bar() {
+    env "$@" wintc-taskband
+}
+
+supervise() {
+    if [ "$1" = replace ] && running; then
+        wintc-taskband --quit
+        for attempt in 1 2 3 4 5 6 7 8 9 10; do
+            running || break
+            sleep 0.2
+        done
+    fi
+    if running; then
+        printf '%s\n' 'WinTC sigue abierto. Usa --replace para reiniciar solo la barra.' >&2
+        exit 1
+    fi
+
+    restore_task_button
+    trap restore_task_button EXIT
+    : > "$marker"
+    start_bar WINTC_NUCLEAR_EXPERIMENT=1 \
+        WINTC_NUCLEAR_PREVIOUS_GTK_MODULES="${GTK_MODULES:-}" \
+        WINTC_NUCLEAR_TASKLIST_STATE="$tasklist_state" \
+        GTK_MODULES="${GTK_MODULES:+$GTK_MODULES:}$module" || true
+    rm -f -- "$marker"
+    restore_task_button
+    if ! running; then
+        printf '%s\n' 'El módulo terminó. Volviendo a abrir la barra normal de WinTC.'
+        start_bar
+    fi
+}
+
+case "${1:-}" in
+    --supervise) supervise "$2"; exit ;;
+    --restore)
+        if [ -f "$marker" ] && systemctl --user is-active --quiet "$unit"; then
+            wintc-taskband --quit
+        fi
+        exit
+        ;;
+    --replace) mode=replace ;;
+    "") mode=start ;;
+    *)
+        printf '%s\n' 'Uso: run [--replace | --restore]' >&2
+        exit 2
+        ;;
+esac
+
+if [ -z "${DISPLAY:-}" ] || [ "${XDG_SESSION_TYPE:-x11}" != x11 ]; then
+    printf '%s\n' 'Ejecuta este lanzador dentro de una sesión gráfica X11.' >&2
+    exit 1
+fi
+
+if ! command -v wintc-taskband >/dev/null 2>&1; then
+    printf '%s\n' 'Instala WinTC con wintc-taskband disponible en PATH.' >&2
+    exit 1
+fi
+
+if ! command -v wmctrl >/dev/null 2>&1; then
+    printf '%s\n' 'Instala wmctrl para poder recuperar el botón normal de Nuclear.' >&2
+    exit 1
+fi
+
+if [ ! -r "$module" ]; then
+    printf '%s\n' "No se encuentra el módulo: $module" >&2
+    exit 1
+fi
+
+if systemctl --user is-active --quiet "$unit"; then
+    if [ "$mode" = replace ]; then
+        exec systemctl --user restart "$unit"
+    fi
+    printf '%s\n' "La barra ya está gestionada por $unit." >&2
+    exit 1
+fi
+
+systemd-run --user --unit="$unit" --collect --property=RuntimeDirectory=wintc-nuclear-toolbar \
+    --setenv=DISPLAY="${DISPLAY:-}" --setenv=XAUTHORITY="${XAUTHORITY:-$HOME/.Xauthority}" \
+    --setenv=XDG_SESSION_TYPE="${XDG_SESSION_TYPE:-}" \
+    --setenv=PATH="$PATH" --setenv=GTK_MODULES="${GTK_MODULES:-}" \
+    "$base/run" --supervise "$mode"

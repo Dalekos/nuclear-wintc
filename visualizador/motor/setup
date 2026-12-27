@@ -1,0 +1,32 @@
+#!/bin/sh
+set -eu
+
+base=$(CDPATH= cd -- "$(dirname -- "$0")" && pwd)
+folder="${XDG_DATA_HOME:-$HOME/.local/share}/nuclear-projectm-local"
+unit=nuclear-projectm.service
+unit_file="${XDG_CONFIG_HOME:-$HOME/.config}/systemd/user/$unit"
+
+case "${1:-}" in
+    --address) exec python3 "$base/configure.py" --folder "$folder" --address ;;
+    --stop) exec systemctl --user disable --now "$unit" ;;
+    "") ;;
+    *)
+        printf '%s\n' 'Uso: setup [--address | --stop]' >&2
+        exit 2
+        ;;
+esac
+
+if [ ! -x "$base/projectm-renderer" ]; then
+    printf '%s\n' 'Falta projectm-renderer. Compílalo con make en la carpeta motor.' >&2
+    exit 1
+fi
+if ! command -v pactl >/dev/null 2>&1 || [ ! -d /usr/share/projectM/presets ]; then
+    printf '%s\n' 'Instala pulseaudio-utils y projectm-data antes de configurar el motor.' >&2
+    exit 1
+fi
+
+python3 "$base/configure.py" --folder "$folder" --unit-file "$unit_file"
+systemctl --user daemon-reload
+systemctl --user enable "$unit"
+systemctl --user restart "$unit"
+printf '%s\n' 'Motor configurado. Usa ./setup --address para obtener su dirección privada.'
